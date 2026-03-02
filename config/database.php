@@ -66,20 +66,4 @@ $queries = [
 foreach ($queries as $sql) {
     if (!$conn->query($sql)) die("Setup error: " . $conn->error);
 }
-
-// Seed default admin with a properly generated hash
-$adminCheck = $conn->query("SELECT id, password FROM users WHERE email = 'admin@gmail.com'");
-if ($adminCheck->num_rows === 0) {
-    $adminHash = password_hash('password', PASSWORD_BCRYPT);
-    $stmt = $conn->prepare("INSERT INTO users (name, email, password, role, status) VALUES ('Admin', 'admin@gmail.com', ?, 'Admin', 'Active')");
-    $stmt->bind_param("s", $adminHash);
-    $stmt->execute();
-} else {
-    // Repair hash if it was seeded with the old static hash (starts with known prefix)
-    $adminRow = $adminCheck->fetch_assoc();
-    if (!password_verify('password', $adminRow['password'])) {
-        $adminHash = password_hash('password', PASSWORD_BCRYPT);
-        $conn->query("UPDATE users SET password='$adminHash' WHERE email='admin@gmail.com'");
-    }
-}
 ?>

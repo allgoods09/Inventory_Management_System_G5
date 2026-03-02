@@ -1,4 +1,8 @@
 <?php
+ini_set('display_errors', 0); 
+error_reporting(E_ALL); 
+ini_set('log_errors', 1);
+
 require_once '../../includes/auth.php';
 requireAdmin();
 require_once '../../config/database.php';
@@ -15,9 +19,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $status  = $_POST['status'] ?? 'Active';
     $newpass = trim($_POST['password'] ?? '');
 
-    if (!$name || !$email) {
-        $error = "Name and email are required.";
+    if (!$name) {
+        $error = "Name is required.";
     } else {
+
+        // If email is blank, keep existing
+        if (!$email) {
+            $email = $user['email'];
+        }
+
         if ($newpass) {
             $hash = password_hash($newpass, PASSWORD_BCRYPT);
             $stmt = $conn->prepare("UPDATE users SET name=?, email=?, password=?, role=?, status=? WHERE id=?");
@@ -26,8 +36,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $conn->prepare("UPDATE users SET name=?, email=?, role=?, status=? WHERE id=?");
             $stmt->bind_param("ssssi", $name, $email, $role, $status, $id);
         }
+
         $stmt->execute();
-        header("Location: index.php?msg=saved"); exit;
+        header("Location: index.php?msg=saved");
+        exit;
     }
 
     // On validation error, keep what the user typed by updating the $user array manually
@@ -53,8 +65,8 @@ require_once '../../includes/sidebar.php';
                 <input type="text" name="name" value="<?= htmlspecialchars($user['name']) ?>" required>
             </div>
             <div>
-                <label>Email Address *</label>
-                <input type="email" name="email" value="<?= htmlspecialchars($user['email']) ?>" required>
+                <label>Email Address <span class="text-slate-400 font-normal">(leave blank to keep current)</span></label>
+                <input type="email" name="email" value="<?= htmlspecialchars($user['email']) ?>">
             </div>
             <div>
                 <label>New Password <span class="text-slate-400 font-normal">(leave blank to keep current)</span></label>
